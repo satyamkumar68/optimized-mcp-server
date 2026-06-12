@@ -229,7 +229,6 @@ optimized-mcp-server/
 ├── tsconfig.json         # TypeScript compiler configuration
 ├── .gitignore            # Git exclusion rules
 ├── README.md             # This file
-└── SECURITY.md           # Security guidelines and best practices
 ```
 
 ---
