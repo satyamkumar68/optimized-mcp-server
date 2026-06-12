@@ -76,6 +76,8 @@ Queries an internal metrics database and returns the results serialized in **YAM
 
 **Returns:** YAML-formatted metrics payload. If the response exceeds 8,000 tokens, a warning is emitted to `stderr` recommending semantic chunking.
 
+> **Note:** The metrics database initializes automatically as an in-memory instance on server startup. No external setup, schema migration, or configuration is required.
+
 ---
 
 ## Prerequisites

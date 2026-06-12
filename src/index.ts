@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
@@ -5,6 +6,21 @@ import { encodingForModel } from 'js-tiktoken';
 import { NodeHtmlMarkdown } from 'node-html-markdown';
 import * as yaml from 'yaml';
 import process from 'process';
+
+// --- Native Rust binding fallback ---
+let nativeConverter: ((html: string) => Promise<string>) | null = null;
+try {
+  const mod = await import("@kreuzberg/html-to-markdown");
+  const convertFn = mod.convert ?? mod.default?.convert ?? null;
+  if (convertFn) {
+    nativeConverter = async (html: string) => {
+      const result = convertFn(html);
+      return typeof result === 'string' ? result : result.content ?? String(result);
+    };
+  }
+} catch {
+  nativeConverter = null;
+}
 
 // 1. Initialize the MCP Server instance
 const server = new McpServer({
@@ -36,8 +52,10 @@ server.registerTool(
             const response = await fetch(url);
             const rawHtml = await response.text();
             
-            // Convert to clean Markdown while preserving semantic depth
-            const cleanMarkdown = NodeHtmlMarkdown.translate(rawHtml);
+            // Convert to clean Markdown — prefer native Rust binding, fall back to pure JS
+            const cleanMarkdown = nativeConverter
+                ? await nativeConverter(rawHtml)
+                : NodeHtmlMarkdown.translate(rawHtml);
             
             // Log to STDERR to avoid polluting the JSON-RPC stream
             console.error(`[INFO] Extracted ${url} - Tokens: ${calculateTokens(cleanMarkdown)}`);
