@@ -2,7 +2,7 @@
 
 A local Model Context Protocol server for measuring the cost of tool responses. It converts web pages to Markdown and returns a small metrics fixture as YAML.
 
-[Run the experiment](#run-the-experiment) · [Source](src/index.ts) · [Client configuration](#configuration) · [Checks](../../actions)
+[Run the experiment](#run-the-experiment) · [Source](src/index.ts) · [Client configuration](#configuration) · [Checks](https://github.com/satyamkumar68/optimized-mcp-server/actions/workflows/smoke.yml) · [Visual comparison](https://satyamkumar68.github.io/satyamkumar68/#tokens)
 
 ## Does YAML save tokens?
 
