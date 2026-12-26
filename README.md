@@ -1,28 +1,13 @@
 # Token-Optimized MCP Server
 
-A high-performance [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server built with Node.js and TypeScript. This server is purpose-built to minimize LLM token consumption through YAML serialization, structural HTML-to-Markdown distillation, and pre-flight token counting via the BPE tokenizer.
+An MCP server for two tasks that can fill a model’s context window quickly.
 
----
+| Tool | What it does |
+| --- | --- |
+| `extract_web_content` | Converts web pages to Markdown so the model can read the main content. |
+| `query_metrics_database` | Returns structured metrics in a compact format. |
 
-## Table of Contents
-
-- [Overview](#overview)
-- [Available Tools](#available-tools)
-- [Prerequisites](#prerequisites)
-- [Installation](#installation)
-- [Building](#building)
-- [Configuration](#configuration)
-  - [Claude Desktop](#claude-desktop)
-  - [VS Code / Antigravity IDE](#vs-code--antigravity-ide)
-- [Usage](#usage)
-  - [Development Mode](#development-mode)
-  - [Production Mode](#production-mode)
-  - [MCP Inspector](#mcp-inspector)
-- [Project Structure](#project-structure)
-- [Security](#security)
-- [License](#license)
-
----
+[Install](#installation) · [Configure a client](#configuration) · [Test with MCP Inspector](#mcp-inspector)
 
 ## Overview
 
@@ -97,7 +82,7 @@ npm --version
 ## Installation
 
 ```bash
-# Clone or navigate to the project directory
+git clone https://github.com/satyamkumar68/optimized-mcp-server.git
 cd optimized-mcp-server
 
 # Install all dependencies
