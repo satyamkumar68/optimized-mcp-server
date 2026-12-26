@@ -1,118 +1,43 @@
-# Token-Optimized MCP Server
+![Token-Optimized MCP Server · TypeScript](docs/cover.svg)
 
-An MCP server for two tasks that can fill a model’s context window quickly.
+A local Model Context Protocol server for measuring the cost of tool responses. It converts web pages to Markdown and returns a small metrics fixture as YAML.
 
-| Tool | What it does |
-| --- | --- |
-| `extract_web_content` | Converts web pages to Markdown so the model can read the main content. |
-| `query_metrics_database` | Returns structured metrics in a compact format. |
+[Run the experiment](#run-the-experiment) · [Source](src/index.ts) · [Client configuration](#configuration) · [Checks](../../actions)
 
-[Install](#installation) · [Configure a client](#configuration) · [Test with MCP Inspector](#mcp-inspector)
+## Does YAML save tokens?
 
-## Overview
+**It depends on the baseline.** The same six records produced these counts with the GPT-4o tokenizer in `js-tiktoken`.
 
-Modern AI agents connected via MCP suffer from **context window exhaustion** when tool responses contain verbose JSON payloads or raw HTML. This server addresses the problem at the architecture layer:
+| Format | Tokens | Relative size |
+| --- | ---: | --- |
+| Compact JSON | 205 | `█████████████` |
+| YAML | 250 | `████████████████` |
+| Two-space JSON | 308 | `████████████████████` |
 
-| Optimization Strategy         | Token Reduction |
-| :---------------------------- | :-------------- |
-| YAML serialization over JSON  | ~40–48%         |
-| HTML → structured Markdown    | ~60–80%         |
-| Pre-flight token gating       | Prevents overflow |
+YAML used **18.8% fewer** tokens than indented JSON and **22.0% more** than compact JSON. This comparison covers the response text only. It excludes MCP framing, prompts and HTML conversion.
 
-All diagnostic logging is routed to `stderr` to preserve the JSON-RPC protocol integrity on `stdout`.
+## Run the experiment
 
----
+Use Node.js 24 and npm. No API key or external database is needed.
 
-## Available Tools
-
-### `extract_web_content`
-
-Fetches a web page, strips HTML noise, and returns clean, semantically structured Markdown optimized for LLM consumption.
-
-| Parameter | Type     | Required | Description                       |
-| :-------- | :------- | :------- | :-------------------------------- |
-| `url`     | `string` | Yes      | A valid URL to fetch and convert. |
-
-**Example input:**
-```json
-{
-  "url": "https://example.com"
-}
-```
-
-**Returns:** Token-efficient Markdown with preserved heading hierarchy, links, and tables. Token count is logged to `stderr`.
-
----
-
-### `query_metrics_database`
-
-Queries an internal metrics database and returns the results serialized in **YAML format** to reduce token overhead by approximately 45% compared to equivalent JSON.
-
-| Parameter | Type     | Required | Description                                  |
-| :-------- | :------- | :------- | :------------------------------------------- |
-| `query`   | `string` | Yes      | A natural-language or structured query string. |
-
-**Example input:**
-```json
-{
-  "query": "Show CPU and memory usage for the last hour"
-}
-```
-
-**Returns:** YAML-formatted metrics payload. If the response exceeds 8,000 tokens, a warning is emitted to `stderr` recommending semantic chunking.
-
-> **Note:** The metrics database initializes automatically as an in-memory instance on server startup. No external setup, schema migration, or configuration is required.
-
----
-
-## Prerequisites
-
-- **Node.js** v18.0.0 or higher
-- **npm** v9+ (bundled with Node.js 18+)
-
-Verify your installation:
-
-```bash
-node --version   # Must be >= 18.0.0
-npm --version
-```
-
----
-
-## Installation
-
-```bash
+```sh
 git clone https://github.com/satyamkumar68/optimized-mcp-server.git
 cd optimized-mcp-server
-
-# Install all dependencies
-npm install
-```
-
-### Dependencies at a Glance
-
-| Package                          | Purpose                                |
-| :------------------------------- | :------------------------------------- |
-| `@modelcontextprotocol/sdk`      | Official MCP server SDK                |
-| `zod`                            | Runtime input schema validation        |
-| `js-tiktoken`                    | BPE token counting (OpenAI compatible) |
-| `node-html-markdown`             | High-fidelity HTML → Markdown conversion |
-| `@kreuzberg/html-to-markdown`    | Native Rust-binding Markdown converter |
-| `yaml`                           | JSON → YAML serialization              |
-
----
-
-## Building
-
-Compile the TypeScript source to JavaScript:
-
-```bash
+npm ci
 npm run build
+node benchmark.mjs
 ```
 
-The compiled output is written to the `build/` directory.
+[The test](benchmark.mjs) starts the compiled server over standard input and output, discovers both tools and calls the metrics tool. It checks the record count and first value, parses the YAML and serializes the same object twice for comparison.
 
----
+## How the tools work
+
+| Tool | Example input | Behavior |
+| --- | --- | --- |
+| `extract_web_content` | `{"url":"https://example.com"}` | Fetches HTML, tries the native converter and uses a JavaScript fallback if the native binding is unavailable. Token counts go to stderr. |
+| `query_metrics_database` | `{"query":"cpu"}` | Returns **all six simulated metrics**. The query is accepted but does not filter records. |
+
+The metrics tool logs a warning above 8,000 tokens. It does not truncate the response. Only use the URL tool with trusted destinations in a local environment.
 
 ## Configuration
 
@@ -204,23 +129,5 @@ This launches a local proxy and opens the Inspector UI in your default browser. 
 
 ---
 
-## Project Structure
 
-```
-optimized-mcp-server/
-├── src/
-│   └── index.ts          # Core server implementation
-├── build/                # Compiled JavaScript output (generated)
-├── node_modules/         # Dependencies (generated)
-├── package.json          # Project metadata and scripts
-├── tsconfig.json         # TypeScript compiler configuration
-├── .gitignore            # Git exclusion rules
-├── README.md             # This file
-```
-
----
-
-
-## License
-
-ISC
+[License](LICENSE)
